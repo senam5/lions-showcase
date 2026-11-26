@@ -61,7 +61,7 @@
     <div class="fact"><b>16:30–18:30</b><small>Time · Heure</small></div>
     <div class="fact wide"><b>CÉGEP CHAMPLAIN ST-LAWRENCE</b><small>Location · Lieu</small></div>
     <div class="fact"><b>$25</b><small>Cash or Interac · Comptant ou Interac</small></div>
-    <div class="fact" id="spots-fact"><b id="spots-big">20 SPOTS</b><small id="spots-small">Places</small></div>
+    <div class="fact" id="spots-fact"><b id="spots-big">15 SPOTS</b><small id="spots-small">Places</small></div>
   </div>
 
   <div class="card" id="form-card">
@@ -184,7 +184,7 @@
 
       <button class="btn-primary" type="submit" id="go" style="width:100%">REGISTER · S'INSCRIRE →</button>
       <div class="status" id="status"></div>
-      <p class="note">Pay the $25 in cash or by Interac e-Transfer to <b>senam583@gmail.com</b> (put your full name in the message). Put your code in the e-Transfer message. Your spot is confirmed once payment is received. When the 20 spots are full, new sign-ups go on the waitlist.<br>Paiement de 25 $ comptant ou par virement Interac à <b>senam583@gmail.com</b> (votre nom complet dans le message). Mettez votre code dans le message du virement. Votre place est confirmée à la réception du paiement.<br>Questions? DM us on Instagram <a href="https://www.instagram.com/stlaw_bbmensd2/">@stlaw_bbmensd2</a></p>
+      <p class="note">Pay the $25 in cash or by Interac e-Transfer to <b>senam583@gmail.com</b> (put your full name in the message). Put your code in the e-Transfer message. Your spot is confirmed once payment is received. The first 15 to pay get the spots.<br>Paiement de 25 $ comptant ou par virement Interac à <b>senam583@gmail.com</b> (votre nom complet dans le message). Mettez votre code dans le message du virement. Votre place est confirmée à la réception du paiement.<br>Questions? DM us on Instagram <a href="https://www.instagram.com/stlaw_bbmensd2/">@stlaw_bbmensd2</a></p>
     </form>
   </div>
 
@@ -204,11 +204,11 @@
 // Web App URL of APPS-SCRIPT-SHOWCASE.gs (Deploy → Web app → /exec)
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwYWu1ljrSSJ3Qxuc67CPUWuq7MOp40cD4vU2A8AD86A6DaVwzjszrJDtoJJ8qsa3R2/exec';
 
-// Live spots: counts only the rows marked Paid in the sheet. If it can't load, the page keeps "20 SPOTS".
-fetch(ENDPOINT + '?action=spots').then(function (r) { return r.json(); }).then(function (d) {
-  if (!d || !d.ok || typeof d.left !== 'number') return;
+// Live spots: counts only the rows marked Paid in the sheet. If it can't load, the page keeps "15 SPOTS".
+// The last count is saved on the phone, so a returning visitor sees it right away while the sheet refreshes it.
+function showSpots(d) {
   var big = document.getElementById('spots-big'), small = document.getElementById('spots-small');
-  if (d.left <= 0) {
+  if (d.full || d.left <= 0) {
     big.textContent = 'FULL · WAITLIST';
     big.style.color = 'var(--lion)';
     small.textContent = "Waitlist open · Liste d'attente";
@@ -217,6 +217,12 @@ fetch(ENDPOINT + '?action=spots').then(function (r) { return r.json(); }).then(f
     if (d.left <= 5) big.style.color = 'var(--lion)';
     small.textContent = 'Spots left · Places restantes';
   }
+}
+try { var saved = JSON.parse(localStorage.getItem('lionsSpots')); if (saved && typeof saved.left === 'number') showSpots(saved); } catch (err) {}
+fetch(ENDPOINT + '?action=spots').then(function (r) { return r.json(); }).then(function (d) {
+  if (!d || !d.ok || typeof d.left !== 'number') return;
+  showSpots(d);
+  try { localStorage.setItem('lionsSpots', JSON.stringify({ left: d.left, spots: d.spots, full: d.full })); } catch (err) {}
 }).catch(function () {});
 
 function val(id) { return document.getElementById(id).value.trim(); }
